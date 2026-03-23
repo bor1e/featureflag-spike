@@ -1,0 +1,70 @@
+<div class="toggle-overview">
+  <header class="header">
+    <h1>Feature Flag Overview</h1>
+    <p class="subtitle">GOFF Relay Proxy — Toggle Status per Environment</p>
+  </header>
+
+  @switch (state.status) {
+    @case ('loading') {
+      <div class="loading">Lade Toggle-Status...</div>
+    }
+    @case ('error') {
+      <div class="error-banner">
+        <strong>Fehler:</strong> {{ state.message }}
+        <button (click)="reload()">Erneut versuchen</button>
+      </div>
+    }
+    @case ('loaded') {
+      <div class="actions">
+        <button class="reload-btn" (click)="reload()">Aktualisieren</button>
+      </div>
+
+      @if (state.entries.length === 0) {
+        <p class="empty">Keine Toggles konfiguriert.</p>
+      } @else {
+        <table class="toggle-table">
+          <thead>
+            <tr>
+              <th>Flag</th>
+              <th>DEV</th>
+              <th>Staging</th>
+              <th>Prod</th>
+              <th>Erstellt</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (entry of state.entries; track entry.flagName) {
+              <tr [class.stale]="entry.isStale">
+                <td class="flag-name">{{ entry.flagName }}</td>
+                <td>
+                  <span class="badge" [class.on]="entry.environments.dev.enabled" [class.off]="!entry.environments.dev.enabled">
+                    {{ entry.environments.dev.enabled ? 'ON' : 'OFF' }}
+                  </span>
+                </td>
+                <td>
+                  <span class="badge" [class.on]="entry.environments.staging.enabled" [class.off]="!entry.environments.staging.enabled">
+                    {{ entry.environments.staging.enabled ? 'ON' : 'OFF' }}
+                  </span>
+                </td>
+                <td>
+                  <span class="badge" [class.on]="entry.environments.production.enabled" [class.off]="!entry.environments.production.enabled">
+                    {{ entry.environments.production.enabled ? 'ON' : 'OFF' }}
+                  </span>
+                </td>
+                <td>{{ entry.createdAt }}</td>
+                <td>
+                  @if (entry.isStale) {
+                    <span class="stale-warning">STALE</span>
+                  } @else {
+                    <span class="active-badge">Aktiv</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    }
+  }
+</div>

@@ -1,6 +1,9 @@
-import { Controller, Get, Post } from '@nestjs/common';
+import { Controller, Get, Post, UseGuards } from '@nestjs/common';
+import { RevenueForecastToggleGuard } from '../feature-flag/revenue-forecast-toggle.guard';
 
+// [OPENFEATURE-STANDARD]
 @Controller('forecast')
+@UseGuards(RevenueForecastToggleGuard)
 export class ForecastController {
   @Get()
   getForecast() {

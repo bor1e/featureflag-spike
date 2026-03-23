@@ -1,0 +1,9 @@
+services:
+  goff:
+    image: gofeatureflag/go-feature-flag:latest
+    ports:
+      - "1031:1031"
+    volumes:
+      - ./flags.goff.yaml:/goff/flags.goff.yaml
+      - ./goff-proxy-config.yaml:/goff/config.yaml
+    command: --config /goff/config.yaml

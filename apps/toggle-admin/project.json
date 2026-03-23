@@ -1,0 +1,78 @@
+{
+  "name": "toggle-admin",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "prefix": "app",
+  "sourceRoot": "apps/toggle-admin/src",
+  "tags": [],
+  "targets": {
+    "build": {
+      "executor": "@angular/build:application",
+      "outputs": ["{options.outputPath}"],
+      "options": {
+        "outputPath": "dist/apps/toggle-admin",
+        "browser": "apps/toggle-admin/src/main.ts",
+        "tsConfig": "apps/toggle-admin/tsconfig.app.json",
+        "assets": [
+          {
+            "glob": "**/*",
+            "input": "apps/toggle-admin/public"
+          }
+        ],
+        "styles": ["apps/toggle-admin/src/styles.css"]
+      },
+      "configurations": {
+        "production": {
+          "budgets": [
+            {
+              "type": "initial",
+              "maximumWarning": "500kb",
+              "maximumError": "1mb"
+            },
+            {
+              "type": "anyComponentStyle",
+              "maximumWarning": "4kb",
+              "maximumError": "8kb"
+            }
+          ],
+          "outputHashing": "all"
+        },
+        "development": {
+          "optimization": false,
+          "extractLicenses": false,
+          "sourceMap": true
+        }
+      },
+      "defaultConfiguration": "production"
+    },
+    "serve": {
+      "continuous": true,
+      "executor": "@angular/build:dev-server",
+      "options": {
+        "port": 4202,
+        "proxyConfig": "apps/toggle-admin/proxy.conf.json"
+      },
+      "configurations": {
+        "production": {
+          "buildTarget": "toggle-admin:build:production"
+        },
+        "development": {
+          "buildTarget": "toggle-admin:build:development"
+        }
+      },
+      "defaultConfiguration": "development"
+    },
+    "lint": {
+      "executor": "@nx/eslint:lint"
+    },
+    "serve-static": {
+      "continuous": true,
+      "executor": "@nx/web:file-server",
+      "options": {
+        "buildTarget": "toggle-admin:build",
+        "staticFilePath": "dist/apps/toggle-admin/browser",
+        "spa": true
+      }
+    }
+  }
+}

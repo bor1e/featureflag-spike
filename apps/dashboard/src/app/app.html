@@ -5,7 +5,10 @@
       <li><a routerLink="/dashboard" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Dashboard</a></li>
       <li><a routerLink="/dashboard/reports" routerLinkActive="active">Berichte</a></li>
       <li><a routerLink="/dashboard/settings" routerLinkActive="active">Einstellungen</a></li>
-      <li><a routerLink="/dashboard/forecast" routerLinkActive="active">Prognose</a></li>
+      <!-- [OPENFEATURE-STANDARD] -->
+      @if (forecastVisible) {
+        <li><a routerLink="/dashboard/forecast" routerLinkActive="active">Prognose</a></li>
+      }
     </ul>
   </nav>
   <main class="content">

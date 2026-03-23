@@ -1,0 +1,9 @@
+{
+  "/goff-api": {
+    "target": "http://localhost:1031",
+    "secure": false,
+    "pathRewrite": {
+      "^/goff-api": ""
+    }
+  }
+}
