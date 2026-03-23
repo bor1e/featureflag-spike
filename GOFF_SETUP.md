@@ -46,7 +46,10 @@ Drei separate Terminals:
 
 ```bash
 # Terminal 1 — Backend API (Port 3333)
+# Production-Modus (Default — Forecast versteckt):
 npx nx serve api
+# Oder DEV-Modus (Forecast sichtbar):
+FEATURE_FLAG_ENV=dev npx nx serve api
 
 # Terminal 2 — Dashboard (Port 4200)
 npx nx serve dashboard
@@ -54,6 +57,8 @@ npx nx serve dashboard
 # Terminal 3 — Billing (Port 4201)
 npx nx serve billing
 ```
+
+> **Hinweis:** `FEATURE_FLAG_ENV=dev` ist eine Environment-Variable, die dem Befehl vorangestellt wird — kein eigenstaendiger Befehl. Die Syntax ist `VARIABLE=wert befehl`.
 
 Optional — Custom Toggle UI (Port 4202):
 
@@ -78,7 +83,7 @@ npx nx serve toggle-admin
 
 ## 5. Umgebung konfigurieren
 
-**Backend:** Umgebung per Environment-Variable setzen.
+**Backend:** Umgebung per Environment-Variable (`FEATURE_FLAG_ENV`) setzen. Die Variable wird dem Befehl als Praefix vorangestellt — **nicht** als separater Befehl.
 
 ```bash
 # DEV — Forecast sichtbar
@@ -90,6 +95,8 @@ FEATURE_FLAG_ENV=staging npx nx serve api
 # Production (Default) — Forecast versteckt
 npx nx serve api
 ```
+
+> **Achtung:** `dev npx nx serve api` (ohne `FEATURE_FLAG_ENV=`) funktioniert nicht — die Shell interpretiert `dev` als Befehl.
 
 **Frontend:** Das Dashboard nutzt `environment.ts` / `environment.development.ts`. Im Dev-Server (`nx serve dashboard`) wird automatisch die Development-Umgebung mit `featureFlagEnv: 'dev'` verwendet. Im Production-Build gilt `featureFlagEnv: 'production'`.
 

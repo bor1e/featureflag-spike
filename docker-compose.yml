@@ -6,4 +6,4 @@ services:
     volumes:
       - ./flags.goff.yaml:/goff/flags.goff.yaml
       - ./goff-proxy-config.yaml:/goff/config.yaml
-    command: --config /goff/config.yaml
+    command: ["/go-feature-flag", "--config", "/goff/config.yaml"]

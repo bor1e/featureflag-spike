@@ -4,13 +4,13 @@
     <p class="subtitle">GOFF Relay Proxy — Toggle Status per Environment</p>
   </header>
 
-  @switch (state.status) {
+  @switch (status()) {
     @case ('loading') {
       <div class="loading">Lade Toggle-Status...</div>
     }
     @case ('error') {
       <div class="error-banner">
-        <strong>Fehler:</strong> {{ state.message }}
+        <strong>Fehler:</strong> {{ errorMessage() }}
         <button (click)="reload()">Erneut versuchen</button>
       </div>
     }
@@ -19,7 +19,7 @@
         <button class="reload-btn" (click)="reload()">Aktualisieren</button>
       </div>
 
-      @if (state.entries.length === 0) {
+      @if (entries().length === 0) {
         <p class="empty">Keine Toggles konfiguriert.</p>
       } @else {
         <table class="toggle-table">
@@ -34,7 +34,7 @@
             </tr>
           </thead>
           <tbody>
-            @for (entry of state.entries; track entry.flagName) {
+            @for (entry of entries(); track entry.flagName) {
               <tr [class.stale]="entry.isStale">
                 <td class="flag-name">{{ entry.flagName }}</td>
                 <td>
