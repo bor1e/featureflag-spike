@@ -1,0 +1,22 @@
+.trend-line-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1rem;
+  border: 2px dashed #cbd5e1;
+  border-radius: 0.5rem;
+  background: #f8fafc;
+}
+
+.trend-line-svg {
+  width: 100%;
+  max-width: 400px;
+  height: 60px;
+}
+
+.trend-line-label {
+  font-size: 0.75rem;
+  color: #94a3b8;
+  font-style: italic;
+}

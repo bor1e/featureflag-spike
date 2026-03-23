@@ -1,0 +1,14 @@
+<div class="app-layout">
+  <nav class="sidebar">
+    <h2 class="sidebar__title">Dashboard</h2>
+    <ul class="sidebar__nav">
+      <li><a routerLink="/dashboard" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Dashboard</a></li>
+      <li><a routerLink="/dashboard/reports" routerLinkActive="active">Berichte</a></li>
+      <li><a routerLink="/dashboard/settings" routerLinkActive="active">Einstellungen</a></li>
+      <li><a routerLink="/dashboard/forecast" routerLinkActive="active">Prognose</a></li>
+    </ul>
+  </nav>
+  <main class="content">
+    <router-outlet></router-outlet>
+  </main>
+</div>

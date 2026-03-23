@@ -1,0 +1,35 @@
+@if (result.found) {
+  <h1>Rechnung {{ result.invoice.number }}</h1>
+
+  <div class="detail-card">
+    <div class="detail-row">
+      <span class="detail-label">Kunde</span>
+      <span>{{ result.invoice.customer }}</span>
+    </div>
+    <div class="detail-row">
+      <span class="detail-label">Datum</span>
+      <span>{{ result.invoice.date }}</span>
+    </div>
+    <div class="detail-row">
+      <span class="detail-label">Betrag</span>
+      <span class="detail-amount">{{ result.invoice.amount }}</span>
+    </div>
+    <div class="detail-row">
+      <span class="detail-label">Status</span>
+      <shared-ui-status-badge [status]="result.invoice.status" />
+    </div>
+    <div class="detail-row">
+      <span class="detail-label">Positionen</span>
+      <ul class="item-list">
+        @for (item of result.invoice.items; track $index) {
+          <li>{{ item }}</li>
+        }
+      </ul>
+    </div>
+  </div>
+} @else {
+  <div class="not-found">
+    <h1>Rechnung nicht gefunden</h1>
+    <p>Keine Rechnung mit ID "{{ result.requestedId }}" vorhanden.</p>
+  </div>
+}

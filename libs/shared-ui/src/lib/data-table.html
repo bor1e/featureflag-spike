@@ -1,0 +1,18 @@
+<table class="data-table">
+  <thead>
+    <tr>
+      @for (col of columns(); track col.key) {
+        <th>{{ col.label }}</th>
+      }
+    </tr>
+  </thead>
+  <tbody>
+    @for (row of rows(); track $index) {
+      <tr>
+        @for (col of columns(); track col.key) {
+          <td>{{ getCellValue(row, col.key) }}</td>
+        }
+      </tr>
+    }
+  </tbody>
+</table>

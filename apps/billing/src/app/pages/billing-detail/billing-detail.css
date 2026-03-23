@@ -1,0 +1,58 @@
+h1 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0 0 1.5rem;
+}
+
+.detail-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  padding: 1.5rem;
+  max-width: 600px;
+}
+
+.detail-row {
+  display: flex;
+  gap: 1rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid #f1f5f9;
+  align-items: flex-start;
+}
+
+.detail-row:last-child {
+  border-bottom: none;
+}
+
+.detail-label {
+  font-weight: 600;
+  color: #475569;
+  min-width: 100px;
+  font-size: 0.875rem;
+}
+
+.detail-amount {
+  font-weight: 700;
+  font-size: 1.125rem;
+}
+
+.item-list {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.item-list li {
+  font-size: 0.875rem;
+  line-height: 1.75;
+}
+
+.not-found {
+  text-align: center;
+  padding: 3rem;
+  color: #64748b;
+}
+
+.not-found h1 {
+  color: #dc2626;
+}

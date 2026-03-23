@@ -1,0 +1,17 @@
+<h1>Neue Rechnung</h1>
+
+<form class="create-form">
+  <div class="form-group">
+    <label for="customer">Kunde</label>
+    <input id="customer" type="text" [(ngModel)]="customer" name="customer" placeholder="Firmenname" />
+  </div>
+  <div class="form-group">
+    <label for="amount">Betrag (EUR)</label>
+    <input id="amount" type="text" [(ngModel)]="amount" name="amount" placeholder="0,00" />
+  </div>
+  <div class="form-group">
+    <label for="description">Beschreibung</label>
+    <textarea id="description" [(ngModel)]="description" name="description" rows="4" placeholder="Rechnungspositionen..."></textarea>
+  </div>
+  <button type="button" class="btn">Erstellen (Platzhalter)</button>
+</form>

@@ -1,0 +1,7 @@
+<div class="kpi-card">
+  <span class="kpi-card__label">{{ label() }}</span>
+  <span class="kpi-card__value">{{ value() }}</span>
+  <span [class]="trendClass()">
+    {{ trendIcon() }} {{ change() }}%
+  </span>
+</div>

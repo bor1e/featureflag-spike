@@ -1,0 +1,48 @@
+h1 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0 0 1.5rem;
+}
+
+.invoice-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.invoice-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.5rem;
+  padding: 0.75rem 1rem;
+}
+
+.invoice-row__link {
+  display: flex;
+  gap: 2rem;
+  text-decoration: none;
+  color: inherit;
+  flex: 1;
+}
+
+.invoice-row__link:hover {
+  color: #3b82f6;
+}
+
+.invoice-row__number {
+  font-weight: 600;
+  min-width: 140px;
+}
+
+.invoice-row__date {
+  color: #64748b;
+  min-width: 100px;
+}
+
+.invoice-row__amount {
+  font-weight: 500;
+}

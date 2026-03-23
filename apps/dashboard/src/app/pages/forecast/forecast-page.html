@@ -1,0 +1,19 @@
+<div class="forecast-container">
+  <h2>REVENUE FORECAST (DUMMY)</h2>
+  <shared-ui-trend-line />
+  <div class="chart-placeholder">
+    CHART PLACEHOLDER
+  </div>
+
+  @switch (state.status) {
+    @case ('loading') {
+      <p>Lade Forecast-Daten...</p>
+    }
+    @case ('loaded') {
+      <p>Forecast-Daten: {{ state.entries | json }}</p>
+    }
+    @case ('error') {
+      <p class="error">Fehler: {{ state.message }}</p>
+    }
+  }
+</div>

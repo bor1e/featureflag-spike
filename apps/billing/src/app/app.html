@@ -1,0 +1,12 @@
+<div class="app-layout">
+  <nav class="sidebar">
+    <h2 class="sidebar__title">Billing</h2>
+    <ul class="sidebar__nav">
+      <li><a routerLink="/billing" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Rechnungen</a></li>
+      <li><a routerLink="/billing/create" routerLinkActive="active">Neue Rechnung</a></li>
+    </ul>
+  </nav>
+  <main class="content">
+    <router-outlet></router-outlet>
+  </main>
+</div>

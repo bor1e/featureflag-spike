@@ -1,0 +1,14 @@
+<h1>Rechnungen</h1>
+
+<div class="invoice-list">
+  @for (invoice of invoices; track invoice.id) {
+    <div class="invoice-row">
+      <a [routerLink]="['/billing', invoice.id]" class="invoice-row__link">
+        <span class="invoice-row__number">{{ invoice.number }}</span>
+        <span class="invoice-row__date">{{ invoice.date }}</span>
+        <span class="invoice-row__amount">{{ invoice.amount }}</span>
+      </a>
+      <shared-ui-status-badge [status]="invoice.status" />
+    </div>
+  }
+</div>

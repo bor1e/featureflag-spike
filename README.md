@@ -1,284 +1,596 @@
-# Nx Angular Repository
+# featureflag-spike
 
-<a alt="Nx logo" href="https://nx.dev" target="_blank" rel="noreferrer"><img src="https://raw.githubusercontent.com/nrwl/nx/master/images/nx-logo.png" width="45"></a>
+Feature-Flag-Evaluierungs-Sandbox: NX-Monorepo (Angular 19 + NestJS) mit drei Tool-Branches.
 
-✨ A repository showcasing key [Nx](https://nx.dev) features for Angular monorepos ✨
-## Finish your Nx platform setup
+**Zweck:** Hands-on-Vergleich von GOFF, Flipt und GrowthBook anhand von 6 Szenarien aus `TEST_SZENARIO.md`. Der Code dient als Referenz-Implementierung fuer die Entwicklungsteams.
 
-🚀 [Finish setting up your workspace](https://cloud.nx.app/connect/lquwtOI0Cg) to get faster builds with remote caching, distributed task execution, and self-healing CI. [Learn more about Nx Cloud](https://nx.dev/ci/intro/why-nx-cloud).
-## 📦 Project Overview
+---
 
-This repository demonstrates a production-ready Angular monorepo with:
+## Branch-Strategie
 
-- **2 Applications**
+```
+main                    Scaffold — Monorepo mit allen Apps, Revenue Forecast sichtbar, KEINE Toggles
+feature/goff            GO Feature Flag + Custom UI
+feature/flipt           Flipt Pro
+feature/growthbook      GrowthBook Pro
+```
 
-  - `shop` - Angular e-commerce application with product listings and detail views
-  - `api` - Backend API with Docker support serving product data
+Jeder Tool-Branch forkt von `main`. Teams koennen den Diff zwischen Branches vergleichen, um den Integrationsaufwand pro Tool zu sehen.
 
-- **6 Libraries**
+---
 
-  - `@org/feature-products` - Product listing feature (Angular)
-  - `@org/feature-product-detail` - Product detail feature (Angular)
-  - `@org/data` - Data access layer for shop features
-  - `@org/shared-ui` - Shared UI components
-  - `@org/models` - Shared data models
-  - `@org/products` - API product service library
+## Voraussetzungen
 
-- **E2E Testing**
-  - `shop-e2e` - Playwright tests for the shop application
+| Tool | Version | Zweck |
+|------|---------|-------|
+| Node.js | >= 20.x | Runtime |
+| npm | >= 10.x | Package Manager |
+| NX | latest (>= 20.x) | Monorepo-Tooling |
+| Angular | 19.x | Frontend-Framework |
+| NestJS | 11.x | Backend-Framework |
+| Docker + Docker Compose | latest | Toggle-Services (Tool-Branches) |
 
-## 🚀 Quick Start
+---
+
+## 1. Scaffold aufbauen (`main` Branch)
+
+### 1.1 Workspace erstellen
 
 ```bash
-# Clone the repository
-git clone <your-fork-url>
-cd <your-repository-name>
+npx create-nx-workspace@latest featureflag-spike \
+  --preset=angular-monorepo \
+  --appName=dashboard \
+  --style=css \
+  --ssr=false \
+  --e2eTestRunner=none
+```
 
-# Install dependencies
-# (Note: You may need --legacy-peer-deps)
-npm install
+### 1.2 Workspace-Struktur
 
-# Serve the Angular shop application (this will simultaneously serve the API backend)
-npx nx serve shop
+```
+featureflag-spike/
+├── apps/
+│   ├── dashboard/          # Angular: Internes Analyse-Dashboard
+│   ├── billing/            # Angular: Rechnungsverwaltung
+│   └── api/                # NestJS: Backend-API
+├── libs/
+│   └── shared-ui/          # Shared Angular UI-Komponenten
+├── nx.json
+├── tsconfig.base.json
+└── package.json
+```
 
-# ...or you can serve the API separately
+### 1.3 Apps generieren
+
+```bash
+# Billing-App (zweite Angular-App)
+npx nx g @nx/angular:app billing --style=css --routing=true --e2eTestRunner=none
+
+# NestJS Backend
+npm install -D @nx/nest
+npx nx g @nx/nest:app api
+
+# Shared UI Library
+npx nx g @nx/angular:library shared-ui --buildable=false
+```
+
+### 1.4 Shared-UI-Komponenten
+
+In `libs/shared-ui/` vier Komponenten erstellen:
+
+| Komponente | Zweck | Status |
+|------------|-------|--------|
+| `DataTableComponent` | Sortierbare Tabelle | Fertig |
+| `KpiCardComponent` | KPI-Kachel (Zahl + Label + Trend) | Fertig |
+| `StatusBadgeComponent` | Status-Badge (farbcodiert) | Fertig |
+| `TrendLineComponent` | Trendlinie (SVG oder Canvas) | Unfertig (gehoert zu Revenue Forecast) |
+
+Alle Komponenten sind "dumb" — kein Feature-Flag-Service, kein HTTP, keine Logik. Die konsumierende App entscheidet, ob sie gerendert werden.
+
+```bash
+npx nx g @nx/angular:component DataTable --project=shared-ui --export
+npx nx g @nx/angular:component KpiCard --project=shared-ui --export
+npx nx g @nx/angular:component StatusBadge --project=shared-ui --export
+npx nx g @nx/angular:component TrendLine --project=shared-ui --export
+```
+
+### 1.5 Frontend-App: `apps/dashboard`
+
+#### Routen
+
+```
+/dashboard              Startseite mit KPI-Kacheln
+/dashboard/reports      Berichtsuebersicht
+/dashboard/settings     Benutzereinstellungen
+/dashboard/forecast     Revenue Forecast (UNFERTIG — spaeter hinter Toggle)
+```
+
+#### Sidebar-Navigation
+
+```html
+<nav>
+  <a routerLink="/dashboard">Dashboard</a>
+  <a routerLink="/dashboard/reports">Berichte</a>
+  <a routerLink="/dashboard/settings">Einstellungen</a>
+  <a routerLink="/dashboard/forecast">Prognose</a>  <!-- spaeter hinter Toggle -->
+</nav>
+```
+
+#### Seiten
+
+**DashboardHomeComponent** — Startseite:
+- 3-4 `KpiCardComponent`s mit hardkodierten Werten (Umsatz, Kunden, Bestellungen)
+- `DataTableComponent` mit Mock-Daten
+
+**ReportsComponent** — Berichtsuebersicht:
+- Einfache Liste von Mock-Berichten
+
+**SettingsComponent** — Einstellungen:
+- Platzhalter-Formular (Name, E-Mail)
+
+**ForecastPageComponent** — Revenue Forecast (UNFERTIG):
+```html
+<!-- Das ist alles — brutal simpel -->
+<div style="border: 3px dashed red; padding: 2rem;">
+  <h2>REVENUE FORECAST (DUMMY)</h2>
+  <shared-ui-trend-line></shared-ui-trend-line>
+  <div style="border: 2px solid orange; height: 200px;
+              display: grid; place-items: center;">
+    CHART PLACEHOLDER
+  </div>
+  <p>Forecast-Daten: {{ forecastData | json }}</p>
+</div>
+```
+
+Die `ForecastPageComponent` ruft `ForecastService` auf, der `GET /api/forecast` aufruft und die Daten anzeigt.
+
+#### ForecastService
+
+```typescript
+// apps/dashboard/src/app/services/forecast.service.ts
+@Injectable({ providedIn: 'root' })
+export class ForecastService {
+  private http = inject(HttpClient);
+
+  getForecast() {
+    return this.http.get<ForecastData>('/api/forecast');
+  }
+
+  generateForecast() {
+    return this.http.post<ForecastResult>('/api/forecast/generate', {});
+  }
+}
+```
+
+### 1.6 Frontend-App: `apps/billing`
+
+#### Routen
+
+```
+/billing                Rechnungsliste
+/billing/:id            Rechnungsdetail
+/billing/create         Neue Rechnung erstellen
+```
+
+Nutzt `shared-ui` (DataTable, KpiCard, StatusBadge). Hat **keinen** Bezug zum Revenue Forecast. Kein ForecastService, keine Forecast-Route, kein TrendLine.
+
+Dient als **Kontrollgruppe**: Toggles in Dashboard duerfen Billing nicht beeinflussen.
+
+#### Seiten
+
+**BillingListComponent** — Rechnungsliste:
+- `DataTableComponent` mit Mock-Rechnungen (Nummer, Datum, Betrag, Status)
+- `StatusBadgeComponent` fuer Rechnungsstatus (Offen, Bezahlt, Ueberfaellig)
+
+**BillingDetailComponent** — Rechnungsdetail:
+- Hardkodierte Rechnungsdaten basierend auf `:id`
+
+**BillingCreateComponent** — Neue Rechnung:
+- Einfaches Formular (Platzhalter, kein echtes Submit)
+
+### 1.7 Backend-App: `apps/api`
+
+#### Endpunkte
+
+```
+GET  /api/health                    Health-Check (immer aktiv)
+GET  /api/kpis                      KPI-Daten (immer aktiv)
+GET  /api/forecast                  Forecast-Daten (spaeter hinter Toggle)
+POST /api/forecast/generate         Prognose berechnen (spaeter hinter Toggle)
+```
+
+#### Controller
+
+**HealthController:**
+```typescript
+@Get('health')
+getHealth() {
+  return { status: 'ok', timestamp: new Date().toISOString() };
+}
+```
+
+**KpisController:**
+```typescript
+@Get('kpis')
+getKpis() {
+  return {
+    revenue: { value: 1_250_000, trend: 'up', change: 12.5 },
+    customers: { value: 3_842, trend: 'up', change: 8.3 },
+    orders: { value: 15_291, trend: 'stable', change: 0.2 },
+  };
+}
+```
+
+**ForecastController:**
+```typescript
+@Get('forecast')
+getForecast() {
+  // Spaeter: Toggle-Guard prueft hier
+  return {
+    data: [
+      { month: '2026-04', revenue: 1_300_000 },
+      { month: '2026-05', revenue: 1_350_000 },
+      { month: '2026-06', revenue: 1_420_000 },
+    ],
+    generatedAt: new Date().toISOString(),
+  };
+}
+
+@Post('forecast/generate')
+generateForecast() {
+  // Spaeter: Toggle-Guard prueft hier
+  return {
+    status: 'completed',
+    forecast: [
+      { month: '2026-07', revenue: 1_480_000 },
+      { month: '2026-08', revenue: 1_510_000 },
+    ],
+    generatedAt: new Date().toISOString(),
+  };
+}
+```
+
+#### Proxy-Konfiguration
+
+Frontend-Apps brauchen einen Proxy zu `/api` (NestJS laeuft auf einem anderen Port).
+
+```json
+// apps/dashboard/proxy.conf.json
+{
+  "/api": {
+    "target": "http://localhost:3000",
+    "secure": false
+  }
+}
+```
+
+Gleiche Proxy-Config fuer `apps/billing`, falls noetig.
+
+### 1.8 Abhaengigkeiten zwischen Apps
+
+```
+apps/dashboard ──> libs/shared-ui  (DataTable, KpiCard, StatusBadge, TrendLine)
+apps/billing   ──> libs/shared-ui  (DataTable, KpiCard, StatusBadge — KEIN TrendLine)
+apps/api       (nutzt shared-ui nicht)
+```
+
+### 1.9 Starten und verifizieren
+
+```bash
+# Backend starten
 npx nx serve api
 
-# Build all projects
-npx nx run-many -t build
+# Dashboard starten (in separatem Terminal)
+npx nx serve dashboard
 
-# Run tests
-npx nx run-many -t test
-
-# Lint all projects
-npx nx run-many -t lint
-
-# Run e2e tests
-npx nx e2e shop-e2e
-
-# Run tasks in parallel
-
-npx nx run-many -t lint test build e2e --parallel=3
-
-# Visualize the project graph
-npx nx graph
+# Billing starten (in separatem Terminal)
+npx nx serve billing
 ```
 
-## ⭐ Featured Nx Capabilities
+#### Verifikation auf `main` (ohne Toggles)
 
-This repository showcases several powerful Nx features:
+| Route | Erwartung |
+|-------|-----------|
+| `http://localhost:4200/dashboard` | KPI-Kacheln sichtbar |
+| `http://localhost:4200/dashboard/forecast` | Roter Dummy-Container sichtbar |
+| `http://localhost:4200/dashboard` — Sidebar | Link "Prognose" sichtbar |
+| `http://localhost:4201/billing` | Rechnungsliste sichtbar |
+| `http://localhost:3000/api/health` | `{ "status": "ok" }` |
+| `http://localhost:3000/api/kpis` | KPI-JSON |
+| `http://localhost:3000/api/forecast` | Forecast-JSON (200) |
 
-### 1. 🔒 Module Boundaries
+**Auf `main` ist ALLES sichtbar.** Das ist beabsichtigt — es simuliert den Zustand "unfertiges Feature auf dem Master-Branch" aus IST_SITUATION.
 
-Enforces architectural constraints using tags. Each project has specific dependencies it can use:
+---
 
-- `scope:shared` - Can be used by all projects
-- `scope:shop` - Shop-specific libraries
-- `scope:api` - API-specific libraries
-- `type:feature` - Feature libraries
-- `type:data` - Data access libraries
-- `type:ui` - UI component libraries
+## 2. Tool-Branches
 
-**Try it out:**
+Jeder Branch forkt von `main` und fuegt die Toggle-Integration fuer ein Tool hinzu. Die Aufgabe ist fuer alle drei identisch:
+
+> Integriere ein Feature-Flag-System, sodass ein Patch-Day-Deploy stattfinden koennte, ohne dass das unfertige "Revenue Forecast"-Feature — weder im Frontend noch im Backend — fuer Endnutzer sichtbar waere.
+
+### Muss-Anforderungen (gelten fuer alle drei Branches)
+
+| # | Anforderung |
+|---|-------------|
+| M1 | Feature auf Produktion **nicht sichtbar** — weder Route, Sidebar-Link, noch API-Endpunkt |
+| M2 | Feature auf DEV/Staging **sichtbar** — Frontend und Backend |
+| M3 | **Derselbe Toggle** steuert Frontend und Backend |
+| M4 | Toggle-Umschaltung **ohne Deployment/Restart** |
+| M5 | Integration ueber **OpenFeature SDK** (Frontend + Backend) |
+| M6 | Toggle-Status **pro Stage sichtbar** in einer UI |
+| M7 | Toggle hat einen **definierten Lebenszyklus** — Erstellung, Stale-Erkennung, Cleanup |
+| M8 | `apps/billing` zeigt **keine** Forecast-Artefakte |
+
+### Integrationspunkte im Code
+
+An diesen Stellen wird in jedem Tool-Branch Code geaendert:
+
+```
+Frontend (apps/dashboard):
+  a) Route /dashboard/forecast      --> Guard prueft Toggle
+  b) Sidebar-Link "Prognose"        --> *ngIf / @if prueft Toggle
+  c) ForecastPageComponent           --> wird nur bei Toggle ON geladen
+
+Backend (apps/api):
+  d) GET /api/forecast               --> Guard/Middleware prueft Toggle, 404 wenn OFF
+  e) POST /api/forecast/generate     --> gleicher Guard
+
+Provider-Setup:
+  f) Angular: app.config.ts          --> OpenFeature-Provider initialisieren
+  g) NestJS: app.module.ts           --> OpenFeature-Provider initialisieren
+```
+
+**Kommentare im Code** an den Integrationspunkten: Was ist tool-spezifisch vs. was ist OpenFeature-Standard.
+
+### Toggle-Naming-Convention
+
+```
+revenue-forecast_2026-03_release
+├── Feature ──┘      │       └── Typ
+└── Erstelldatum ────┘
+```
+
+---
+
+### 2.1 Branch `feature/goff` — GO Feature Flag + Custom UI
+
+**Philosophie:** OpenFeature pur, kein Vendor, UI selbst gebaut.
+
+#### Architektur
+
+```
+Config-File (flags.goff.yaml)
+     │
+     v
+GOFF Relay Proxy  <── Polling ── Angular App (OpenFeature Web SDK)
+     │
+     └─────────── <── Polling ── NestJS App (OpenFeature Node SDK)
+
+Custom UI ──> liest Relay-Proxy-API / Config-File
+```
+
+#### Setup
 
 ```bash
-# See the current project graph and boundaries
-npx nx graph
+# OpenFeature SDKs
+npm install @openfeature/web-sdk @openfeature/server-sdk
 
-# View a specific project's details
-npx nx show project shop --web
+# GOFF Provider
+npm install @openfeature/go-feature-flag-web-provider
+npm install @openfeature/go-feature-flag-provider
 ```
 
-[Learn more about module boundaries →](https://nx.dev/features/enforce-module-boundaries)
+**Docker Compose** fuer GOFF Relay Proxy:
 
-### 2. 🐳 Docker Integration
+```yaml
+# docker-compose.yml
+services:
+  goff:
+    image: gofeatureflag/go-feature-flag:latest
+    ports:
+      - "1031:1031"    # Relay Proxy API
+    volumes:
+      - ./flags.goff.yaml:/goff/flags.goff.yaml
+    command: --config /goff/config.yaml
+```
 
-The API project includes Docker support with automated targets and release management:
+**Flag-Config** (`flags.goff.yaml`):
+
+```yaml
+# Drei Environments werden ueber Targeting Rules abgebildet
+revenue-forecast_2026-03_release:
+  variations:
+    enabled: true
+    disabled: false
+  defaultRule:
+    variation: disabled
+  targeting:
+    - name: dev-environment
+      query: env eq "dev"
+      variation: enabled
+    - name: staging-environment
+      query: env eq "staging"
+      variation: enabled
+```
+
+**Custom UI:**
+- Separate Angular-App oder einfache HTML-Seite
+- Liest Toggle-Status via GOFF Relay Proxy API (`GET /v1/feature/...`)
+- Zeigt Tabelle: Flag | DEV | Staging | Prod | Erstellt | Stale-Warnung
+- Lesend reicht fuer die Stakeholder-Praesentation
+
+#### Was dieser Branch testet (aus TEST_SZENARIO)
+- Wie aufwaendig ist die Custom UI?
+- Reicht eine selbstgebaute Loesung fuer M6?
+- Ist GOFF der beste Provider-Swap-Kandidat?
+
+---
+
+### 2.2 Branch `feature/flipt` — Flipt Pro
+
+**Philosophie:** Pragmatisch, Flat-Rate, minimales Ops.
+
+#### Architektur
+
+```
+Flipt Server (Go-Binary, SQLite, 128 MB RAM)
+     │
+     ├──> gRPC/REST <── Angular App (OpenFeature Web SDK + Flipt Provider)
+     │
+     └──> gRPC/REST <── NestJS App (OpenFeature Node SDK + Flipt Provider)
+
+Flipt UI (built-in, Port 8080) ──> Toggle-Management
+```
+
+#### Setup
 
 ```bash
-# Build Docker image
-npx nx docker:build api
+# OpenFeature SDKs
+npm install @openfeature/web-sdk @openfeature/server-sdk
 
-# Run Docker container
-npx nx docker:run api
-
-# Release with automatic Docker image versioning
-npx nx release
+# Flipt Provider
+npm install @openfeature/flipt-web-provider
+npm install @openfeature/flipt-provider
 ```
 
-**Nx Release for Docker:** The repository is configured to use Nx Release for managing Docker image versioning and publishing. When running `nx release`, Docker images for the API project are automatically versioned and published based on the release configuration in `nx.json`. This integrates seamlessly with semantic versioning and changelog generation.
+**Docker Compose:**
 
-[Learn more about Docker integration →](https://nx.dev/recipes/nx-release/release-docker-images)
+```yaml
+# docker-compose.yml
+services:
+  flipt:
+    image: flipt/flipt:latest
+    ports:
+      - "8080:8080"    # UI + REST API
+      - "9000:9000"    # gRPC
+    volumes:
+      - flipt-data:/var/opt/flipt
 
-### 3. 🎭 Playwright E2E Testing
+volumes:
+  flipt-data:
+```
 
-End-to-end testing with Playwright is pre-configured:
+**Toggle-Setup in Flipt UI:**
+1. Namespace/Environment fuer DEV, Staging, Produktion anlegen
+2. Flag `revenue-forecast_2026-03_release` erstellen (Boolean)
+3. DEV: ON, Staging: ON, Produktion: OFF
+
+#### Was dieser Branch testet (aus TEST_SZENARIO)
+- Reicht Flipts UI fuer den Fachbereich?
+- DX ohne native Frontend-SDKs (nur OpenFeature-Provider)?
+- Edge-Evaluation bei Cold Start?
+
+---
+
+### 2.3 Branch `feature/growthbook` — GrowthBook Pro
+
+**Philosophie:** Premium-SDKs, polierte UI, lokale Evaluation.
+
+#### Architektur
+
+```
+GrowthBook Server (Node.js + MongoDB)
+     │
+     ├──> JSON Config ──> Angular App (GB SDK oder OpenFeature SDK)
+     │
+     └──> JSON Config ──> NestJS App (GB Node SDK oder OpenFeature SDK)
+
+GrowthBook UI (built-in, Port 3100) ──> Toggle + Experiment Management
+```
+
+#### Setup
 
 ```bash
-# Run e2e tests
-npx nx e2e shop-e2e
+# OpenFeature SDKs
+npm install @openfeature/web-sdk @openfeature/server-sdk
 
-# Run e2e tests in CI mode
-npx nx e2e-ci shop-e2e
+# GrowthBook (native + OpenFeature)
+npm install @growthbook/growthbook
+npm install @growthbook/growthbook-react   # Falls React-Patterns genutzt werden
+npm install @openfeature/growthbook-provider
 ```
 
-[Learn more about E2E testing →](https://nx.dev/technologies/test-tools/playwright/introduction#e2e-testing)
+**Docker Compose:**
 
-### 4. ⚡ Vitest for Unit Testing
+```yaml
+# docker-compose.yml
+services:
+  mongo:
+    image: mongo:7
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
 
-Fast unit testing with Vite for Angular libraries:
+  growthbook:
+    image: growthbook/growthbook:latest
+    ports:
+      - "3100:3000"    # UI (3000 kollidiert mit NestJS)
+      - "3101:3100"    # API
+    environment:
+      - MONGODB_URI=mongodb://mongo:27017/growthbook
+    depends_on:
+      - mongo
 
-```bash
-# Test a specific library
-npx nx test data
-
-# Test all projects
-npx nx run-many -t test
+volumes:
+  mongo-data:
 ```
 
-[Learn more about Vite testing →](https://nx.dev/recipes/vite)
+**Toggle-Setup in GrowthBook UI:**
+1. Environments anlegen: dev, staging, production
+2. Feature `revenue-forecast_2026-03_release` erstellen (Boolean)
+3. Environment-spezifische Regeln: dev=ON, staging=ON, production=OFF
+4. SDK Connection Keys pro Environment generieren
 
-### 5. 🔧 Self-Healing CI
+#### Was dieser Branch testet (aus TEST_SZENARIO)
+- Ist die Experimentation-UI fuer reines Toggling verstaendlich?
+- Bootstrap-Objekt als Cold-Start-Schutz?
+- Native SDKs vs. OpenFeature-Provider — spuerbarer DX-Unterschied?
 
-The CI pipeline includes `nx fix-ci` which automatically identifies and suggests fixes for common issues:
+---
 
-```bash
-# In CI, this command provides automated fixes
-npx nx fix-ci
-```
+## 3. Szenarien
 
-This feature helps maintain a healthy CI pipeline by automatically detecting and suggesting solutions for:
+Die 6 Szenarien sind in `TEST_SZENARIO.md` (Abschnitt 7) vollstaendig beschrieben. Hier die Kurzuebersicht:
 
-- Missing dependencies
-- Incorrect task configurations
-- Cache invalidation issues
-- Common build failures
+| # | Szenario | Kernfrage |
+|---|----------|-----------|
+| S1 | Patch-Day-Deploy (Full-Stack) | Toggle schuetzt unfertiges Feature auf Produktion |
+| S2 | Feature Go-Live ohne Deployment | Toggle auf Produktion ON, kein Restart |
+| S3 | Kill-Switch | Feature sofort abschalten bei Bug |
+| S4 | Cold Start bei Service-Ausfall | App startet ohne Toggle-Service — was passiert? |
+| S5 | Laufzeit-Ausfall | Toggle-Service faellt im Betrieb aus — Cache? |
+| S6 | Provider-Swap | OpenFeature-Provider austauschen, Application-Code bleibt gleich |
 
-[Learn more about self-healing CI →](https://nx.dev/ci/features/self-healing-ci)
+3 Tools x 6 Szenarien = **18 Durchlaeufe**. Ergebnisse protokollieren fuer die Stakeholder-Praesentation.
 
-## 📁 Project Structure
+---
 
-```
-├── apps/
-│   ├── shop/           [scope:shop]    - Angular e-commerce app
-│   ├── shop-e2e/                       - E2E tests for shop
-│   └── api/            [scope:api]     - Backend API with Docker
-├── libs/
-│   ├── shop/
-│   │   ├── feature-products/        [scope:shop,type:feature] - Product listing
-│   │   ├── feature-product-detail/  [scope:shop,type:feature] - Product details
-│   │   ├── data/                    [scope:shop,type:data]    - Data access
-│   │   └── shared-ui/               [scope:shop,type:ui]      - UI components
-│   ├── api/
-│   │   └── products/    [scope:api]    - Product service
-│   └── shared/
-│       └── models/      [scope:shared,type:data] - Shared models
-├── nx.json             - Nx configuration
-├── tsconfig.json       - TypeScript configuration
-└── eslint.config.mjs   - ESLint with module boundary rules
-```
+## 4. Bewertungspunkte
 
-## 🏷️ Understanding Tags
+Nach Abschluss der Szenarien pro Tool dokumentieren:
 
-This repository uses tags to enforce module boundaries:
+| # | Bewertungspunkt | Beobachtung |
+|---|-----------------|-------------|
+| B1 | Cross-Stack-Konsistenz | Selber Toggle, selber Zustand in FE + BE? |
+| B2 | Cold-Start-Verhalten | Default-Strategie bei Service-Ausfall |
+| B3 | Laufzeit-Resilienz | Cache-Verhalten bei Ausfall im Betrieb |
+| B4 | Fachbereich-UI | Screenshots erstellen — versteht eine nicht-technische Person den Toggle-Status? |
+| B5 | DX Frontend | Zeilen Code, Dateien, Schritte fuer neuen Toggle in Angular |
+| B6 | DX Backend | Zeilen Code, Dateien, Schritte fuer neuen Toggle in NestJS |
+| B7 | Ops-Aufwand | Was muss deployt und betrieben werden? |
+| B8 | Provider-Swap | Wie viele Zeilen aendern sich? Wo bricht die Abstraktion? |
+| B9 | Lifecycle-Support | Stale-Erkennung, Cleanup-Hinweise, Audit-Trail |
+| B10 | Gesamtkosten | Tool-Lizenz + Infra + Eigenaufwand |
 
-| Project            | Tags                         | Can Import From              |
-| ------------------ | ---------------------------- | ---------------------------- |
-| `shop`             | `scope:shop`                 | `scope:shop`, `scope:shared` |
-| `api`              | `scope:api`                  | `scope:api`, `scope:shared`  |
-| `feature-products` | `scope:shop`, `type:feature` | `scope:shop`, `scope:shared` |
-| `data`             | `scope:shop`, `type:data`    | `scope:shared`               |
-| `models`           | `scope:shared`, `type:data`  | Nothing (base library)       |
+---
 
-## 📚 Useful Commands
+## 5. Ergebnisse
 
-```bash
-# Project exploration
-npx nx graph                                    # Interactive dependency graph
-npx nx list                                     # List installed plugins
-npx nx show project shop --web                 # View project details
+Nach der Evaluation entstehen:
 
-# Development
-npx nx serve shop                              # Serve Angular app
-npx nx serve api                               # Serve backend API
-npx nx build shop                              # Build Angular app
-npx nx test data                               # Test a specific library
-npx nx lint feature-products                   # Lint a specific library
-
-# Running multiple tasks
-npx nx run-many -t build                       # Build all projects
-npx nx run-many -t test --parallel=3          # Test in parallel
-npx nx run-many -t lint test build            # Run multiple targets
-
-# Affected commands (great for CI)
-npx nx affected -t build                       # Build only affected projects
-npx nx affected -t test                        # Test only affected projects
-
-# Docker operations
-npx nx docker:build api                        # Build Docker image
-npx nx docker:run api                          # Run Docker container
-```
-
-## 🎯 Adding New Features
-
-### Generate a new Angular application:
-
-```bash
-npx nx g @nx/angular:app my-app
-```
-
-### Generate a new Angular library:
-
-```bash
-npx nx g @nx/angular:lib my-lib
-```
-
-### Generate a new Angular component:
-
-```bash
-npx nx g @nx/angular:component my-component --project=my-lib
-```
-
-### Generate a new API library:
-
-```bash
-npx nx g @nx/node:lib my-api-lib
-```
-
-You can use `npx nx list` to see all available plugins and `npx nx list <plugin-name>` to see all generators for a specific plugin.
-
-## Nx Cloud
-
-Nx Cloud ensures a [fast and scalable CI](https://nx.dev/ci/intro/why-nx-cloud?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) pipeline. It includes features such as:
-
-- [Remote caching](https://nx.dev/ci/features/remote-cache?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Task distribution across multiple machines](https://nx.dev/ci/features/distribute-task-execution?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Automated e2e test splitting](https://nx.dev/ci/features/split-e2e-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Task flakiness detection and rerunning](https://nx.dev/ci/features/flaky-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-## Install Nx Console
-
-Nx Console is an editor extension that enriches your developer experience. It lets you run tasks, generate code, and improves code autocompletion in your IDE. It is available for VSCode and IntelliJ.
-
-[Install Nx Console &raquo;](https://nx.dev/getting-started/editor-setup?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-## 🔗 Learn More
-
-- [Nx Documentation](https://nx.dev)
-- [Angular Monorepo Tutorial](https://nx.dev/getting-started/tutorials/angular-monorepo-tutorial)
-- [Module Boundaries](https://nx.dev/features/enforce-module-boundaries)
-- [Docker Integration](https://nx.dev/recipes/nx-release/release-docker-images)
-- [Playwright Testing](https://nx.dev/technologies/test-tools/playwright/introduction#e2e-testing)
-- [Vite with Angular](https://nx.dev/recipes/vite)
-- [Nx Cloud](https://nx.dev/ci/intro/why-nx-cloud)
-- [Releasing Packages](https://nx.dev/features/manage-releases)
-
-## 💬 Community
-
-Join the Nx community:
-
-- [Discord](https://go.nx.dev/community)
-- [X (Twitter)](https://twitter.com/nxdevtools)
-- [LinkedIn](https://www.linkedin.com/company/nrwl)
-- [YouTube](https://www.youtube.com/@nxdevtools)
-- [Blog](https://nx.dev/blog)
+- **Ergebnis-Protokoll:** 18 Durchlaeufe, bestanden / nicht bestanden / Einschraenkung
+- **UI-Screenshots:** Pro Tool Toggle-Uebersicht, Environment-Ansicht
+- **Code-Diff pro Tool:** `git diff main..feature/goff`, etc.
+- **Empfehlung:** Begruendete Werkzeug-Empfehlung fuer den MADR

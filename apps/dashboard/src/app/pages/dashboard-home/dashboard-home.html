@@ -1,0 +1,17 @@
+<h1>Dashboard</h1>
+
+<div class="kpi-grid">
+  @for (kpi of kpis; track kpi.label) {
+    <shared-ui-kpi-card
+      [label]="kpi.label"
+      [value]="kpi.value"
+      [trend]="kpi.trend"
+      [change]="kpi.change"
+    />
+  }
+</div>
+
+<section class="table-section">
+  <h2>Top-Produkte</h2>
+  <shared-ui-data-table [columns]="tableColumns" [rows]="tableRows" />
+</section>
