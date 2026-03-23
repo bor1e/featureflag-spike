@@ -3,6 +3,7 @@ import { forkJoin } from 'rxjs';
 import {
   GoffRelayClient,
   type ToggleOverviewEntry,
+  type ToggleRegistration,
 } from '../goff-relay-client';
 
 type OverviewState =
@@ -10,8 +11,12 @@ type OverviewState =
   | { readonly status: 'loaded'; readonly entries: readonly ToggleOverviewEntry[] }
   | { readonly status: 'error'; readonly message: string };
 
-const REGISTERED_TOGGLES: readonly string[] = [
-  'revenue-forecast_2026-03_release',
+const REGISTERED_TOGGLES: readonly ToggleRegistration[] = [
+  {
+    flagName: 'revenue-forecast_2026-03_release',
+    ticket: 'JIRA-4213',
+    cleanupBy: '2026-06-01',
+  },
 ];
 
 @Component({
@@ -51,8 +56,8 @@ export class ToggleOverview {
       return;
     }
 
-    const evaluations = REGISTERED_TOGGLES.map((name) =>
-      this.goffClient.evaluateToggleAcrossEnvironments(name)
+    const evaluations = REGISTERED_TOGGLES.map((registration) =>
+      this.goffClient.evaluateToggleAcrossEnvironments(registration)
     );
 
     forkJoin(evaluations).subscribe({

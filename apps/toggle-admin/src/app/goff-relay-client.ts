@@ -18,28 +18,104 @@ interface ToggleEnvironmentState {
 
 type EnvironmentName = 'dev' | 'staging' | 'production';
 
+export interface ToggleRegistration {
+  readonly flagName: string;
+  readonly ticket: string;
+  readonly cleanupBy: string;
+}
+
 export interface ToggleOverviewEntry {
   readonly flagName: string;
-  readonly environments: Record<EnvironmentName, ToggleEnvironmentState>;
+  readonly environments: EnvironmentStateMap;
   readonly createdAt: string;
   readonly isStale: boolean;
+  readonly ticket: string;
+  readonly cleanupBy: string;
+  readonly isCleanupOverdue: boolean;
 }
 
 const ENVIRONMENTS: readonly EnvironmentName[] = ['dev', 'staging', 'production'];
 
 const GOFF_OFREP_BASE = '/goff-api/ofrep/v1';
 
-const FLAG_DATE_PATTERN = /(\d{4})-(\d{2})/;
+class FlagDate {
+  private static readonly PATTERN = /(\d{4})-(\d{2})/;
+  private static readonly STALE_THRESHOLD_MONTHS = 3;
 
-const STALE_THRESHOLD_MONTHS = 3;
+  private constructor(
+    private readonly year: number,
+    private readonly month: number
+  ) {}
+
+  static parse(flagName: string): FlagDate | undefined {
+    const match = FlagDate.PATTERN.exec(flagName);
+    if (!match?.[1] || !match[2]) {
+      return undefined;
+    }
+    return new FlagDate(Number(match[1]), Number(match[2]));
+  }
+
+  format(): string {
+    return `${String(this.year)}-${String(this.month).padStart(2, '0')}`;
+  }
+
+  isStale(): boolean {
+    const now = new Date();
+    const monthsAge =
+      (now.getFullYear() - this.year) * 12 +
+      (now.getMonth() + 1 - this.month);
+    return monthsAge > FlagDate.STALE_THRESHOLD_MONTHS;
+  }
+}
+
+class CleanupDeadline {
+  private readonly deadline: Date;
+
+  constructor(cleanupBy: string) {
+    this.deadline = new Date(cleanupBy);
+    if (isNaN(this.deadline.getTime())) {
+      throw new Error(
+        `Expected valid ISO date for cleanup-by. Got: '${cleanupBy}'`
+      );
+    }
+  }
+
+  isOverdue(): boolean {
+    return new Date() > this.deadline;
+  }
+}
+
+class EnvironmentStateMap {
+  readonly dev: ToggleEnvironmentState;
+  readonly staging: ToggleEnvironmentState;
+  readonly production: ToggleEnvironmentState;
+
+  constructor(
+    results: readonly [EnvironmentName, ToggleEnvironmentState][]
+  ) {
+    const envMap = new Map(results);
+    const dev = envMap.get('dev');
+    const staging = envMap.get('staging');
+    const production = envMap.get('production');
+    if (!dev || !staging || !production) {
+      throw new Error(
+        `Expected evaluations for all environments. Got: [${results.map(([e]) => e).join(', ')}]`
+      );
+    }
+    this.dev = dev;
+    this.staging = staging;
+    this.production = production;
+  }
+}
 
 @Injectable({ providedIn: 'root' })
 export class GoffRelayClient {
   private readonly http = inject(HttpClient);
 
   evaluateToggleAcrossEnvironments(
-    flagName: string
+    registration: ToggleRegistration
   ): Observable<ToggleOverviewEntry> {
+    const { flagName, ticket, cleanupBy } = registration;
     const evaluations = ENVIRONMENTS.map((env) =>
       this.evaluateFlag(flagName, env).pipe(
         map(
@@ -62,12 +138,18 @@ export class GoffRelayClient {
       )
     );
 
+    const flagDate = FlagDate.parse(flagName);
+    const deadline = new CleanupDeadline(cleanupBy);
+
     return forkJoin(evaluations).pipe(
       map((results) => ({
         flagName,
-        environments: buildEnvironmentRecord(results),
-        createdAt: extractCreationDate(flagName),
-        isStale: isStaleFlag(flagName),
+        environments: new EnvironmentStateMap(results),
+        createdAt: flagDate?.format() ?? 'Unknown',
+        isStale: flagDate?.isStale() ?? false,
+        ticket,
+        cleanupBy,
+        isCleanupOverdue: deadline.isOverdue(),
       }))
     );
   }
@@ -86,52 +168,4 @@ export class GoffRelayClient {
       }
     );
   }
-}
-
-function buildEnvironmentRecord(
-  results: readonly [EnvironmentName, ToggleEnvironmentState][]
-): Record<EnvironmentName, ToggleEnvironmentState> {
-  const envMap = new Map(results);
-  const dev = envMap.get('dev');
-  const staging = envMap.get('staging');
-  const production = envMap.get('production');
-  if (!dev || !staging || !production) {
-    throw new Error(
-      `Expected evaluations for all environments. Got: [${results.map(([e]) => e).join(', ')}]`
-    );
-  }
-  return { dev, staging, production };
-}
-
-interface ParsedFlagDate {
-  readonly year: number;
-  readonly month: number;
-}
-
-function parseFlagDate(flagName: string): ParsedFlagDate | undefined {
-  const match = FLAG_DATE_PATTERN.exec(flagName);
-  if (!match?.[1] || !match[2]) {
-    return undefined;
-  }
-  return { year: Number(match[1]), month: Number(match[2]) };
-}
-
-function extractCreationDate(flagName: string): string {
-  const parsed = parseFlagDate(flagName);
-  if (!parsed) {
-    return 'Unknown';
-  }
-  return `${String(parsed.year)}-${String(parsed.month).padStart(2, '0')}`;
-}
-
-function isStaleFlag(flagName: string): boolean {
-  const parsed = parseFlagDate(flagName);
-  if (!parsed) {
-    return false;
-  }
-  const now = new Date();
-  const monthsAge =
-    (now.getFullYear() - parsed.year) * 12 +
-    (now.getMonth() + 1 - parsed.month);
-  return monthsAge > STALE_THRESHOLD_MONTHS;
 }

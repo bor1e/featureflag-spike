@@ -148,3 +148,8 @@
   background: #e0e7ff;
   color: #3730a3;
 }
+
+.overdue {
+  color: #dc2626;
+  font-weight: 700;
+}

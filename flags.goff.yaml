@@ -15,3 +15,6 @@ revenue-forecast_2026-03_release:
     - name: staging-environment
       query: env eq "staging"
       variation: enabled
+  metadata:
+    ticket: JIRA-4213
+    cleanup-by: "2026-06-01"
