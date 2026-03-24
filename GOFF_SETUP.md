@@ -112,7 +112,8 @@ npx nx serve api
 
 1. GOFF starten: `docker compose up -d`
 2. API im Production-Modus starten: `npx nx serve api` (FEATURE_FLAG_ENV nicht gesetzt = production)
-3. Dashboard starten: Production-Build nutzen oder `environment.ts` mit `featureFlagEnv: 'production'`
+3. Dashboard im Production-Modus starten: `npx nx serve dashboard --configuration=production` (nutzt `environment.ts` mit `featureFlagEnv: 'production'`)
+4. Billing starten: `npx nx serve billing`
 
 **Verifizierung:**
 
@@ -126,17 +127,23 @@ npx nx serve api
 | Dashboard /forecast Route | Redirect auf /dashboard | Browser: http://localhost:4200/dashboard/forecast |
 | Billing | Keine Forecast-Artefakte | Browser: http://localhost:4201 |
 
+> **Wichtig:** Dashboard und API muessen im gleichen Modus laufen. Das Dashboard steuert die Sidebar-Sichtbarkeit ueber den GOFF Web-Provider (`featureFlagEnv`), die API schuetzt die Endpunkte ueber den GOFF Server-Provider (`FEATURE_FLAG_ENV`). Laufen beide auf unterschiedlichen Umgebungen, kann die Sidebar einen Link anzeigen, der auf der API 404 liefert.
+
 **Dann im DEV-Modus testen:**
 
 ```bash
+# Terminal 1 — API mit DEV-Toggle
 FEATURE_FLAG_ENV=dev npx nx serve api
+
+# Terminal 2 — Dashboard (serve nutzt standardmaessig development-Konfiguration)
+npx nx serve dashboard
 ```
 
-| Pruefpunkt | Erwartung |
-|------------|-----------|
-| API Forecast | `200` + Forecast-JSON |
-| Dashboard Sidebar | "Prognose"-Link sichtbar |
-| Dashboard /forecast | Revenue Forecast Seite wird geladen |
+| Pruefpunkt | Erwartung | Befehl |
+|------------|-----------|--------|
+| API Forecast | `200` + Forecast-JSON | `curl http://localhost:3333/api/forecast` |
+| Dashboard Sidebar | "Prognose"-Link sichtbar | Browser: http://localhost:4200 |
+| Dashboard /forecast | Revenue Forecast Seite laedt Daten vom Backend | Browser: http://localhost:4200/dashboard/forecast |
 
 ---
 
