@@ -5,12 +5,10 @@
       <li><a routerLink="/dashboard" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Dashboard</a></li>
       <li><a routerLink="/dashboard/reports" routerLinkActive="active">Berichte</a></li>
       <li><a routerLink="/dashboard/settings" routerLinkActive="active">Einstellungen</a></li>
-      <!-- OpenFeature-Standard: *booleanFeatureFlag Directive prueft den Toggle.
-           Sidebar-Link wird nur gerendert wenn Toggle ON (environment=dev/staging).
-           Reagiert reaktiv auf Flag-Aenderungen via flagd File-Watch + Streaming. -->
-      <li *booleanFeatureFlag="'revenue-forecast_2026-03_release'; default: false">
-        <a routerLink="/dashboard/forecast" routerLinkActive="active">Prognose</a>
-      </li>
+      <!-- [OPENFEATURE-STANDARD] -->
+      @if (forecastVisible) {
+        <li><a routerLink="/dashboard/forecast" routerLinkActive="active">Prognose</a></li>
+      }
     </ul>
   </nav>
   <main class="content">

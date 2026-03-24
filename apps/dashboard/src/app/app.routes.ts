@@ -1,5 +1,5 @@
 import { Route } from '@angular/router';
-import { forecastFeatureGuard } from './guards/forecast-feature.guard';
+import { revenueForecastToggleGuard } from './feature-flag/revenue-forecast-toggle.guard';
 
 export const appRoutes: Route[] = [
   {
@@ -23,10 +23,9 @@ export const appRoutes: Route[] = [
           import('./pages/settings/settings').then((m) => m.Settings),
       },
       {
-        // OpenFeature-Standard: canActivate Guard prueft Toggle.
-        // Wird nur geladen wenn Toggle ON (environment=dev/staging).
+        // [OPENFEATURE-STANDARD]
         path: 'forecast',
-        canActivate: [forecastFeatureGuard],
+        canActivate: [revenueForecastToggleGuard],
         loadComponent: () =>
           import('./pages/forecast/forecast-page').then(
             (m) => m.ForecastPage
