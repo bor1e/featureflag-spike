@@ -5,7 +5,7 @@ import { ForecastController } from './controllers/forecast.controller';
 import { FeatureFlagModule } from './feature-flag/feature-flag.module';
 
 @Module({
-  // [GOFF-SPECIFIC]
+  // [FLIPT-SPECIFIC]
   imports: [FeatureFlagModule],
   controllers: [HealthController, KpisController, ForecastController],
 })

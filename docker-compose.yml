@@ -1,9 +1,13 @@
 services:
-  goff:
-    image: gofeatureflag/go-feature-flag:latest
+  flipt:
+    image: flipt/flipt:latest
     ports:
-      - "1031:1031"
+      - "8080:8080"
+      - "9000:9000"
     volumes:
-      - ./flags.goff.yaml:/goff/flags.goff.yaml
-      - ./goff-proxy-config.yaml:/goff/config.yaml
-    command: ["/go-feature-flag", "--config", "/goff/config.yaml"]
+      - ./features.yml:/etc/flipt/features.yml
+    environment:
+      - FLIPT_STORAGE_TYPE=local
+      - FLIPT_STORAGE_LOCAL_PATH=/etc/flipt
+      - FLIPT_CORS_ENABLED=true
+      - FLIPT_CORS_ALLOWED_ORIGINS=*

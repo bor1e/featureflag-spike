@@ -11,7 +11,7 @@ Feature-Flag-Evaluierungs-Sandbox: NX-Monorepo (Angular 19 + NestJS) mit drei To
 ```
 main                    Scaffold — Monorepo mit allen Apps, Revenue Forecast sichtbar, KEINE Toggles
 feature/goff            GO Feature Flag + Custom UI
-feature/flipt           Flipt Pro
+feature/flipt           Flipt (migrated from feature/goff)
 feature/growthbook      GrowthBook Pro
 ```
 

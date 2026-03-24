@@ -1,10 +1,10 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { forkJoin } from 'rxjs';
 import {
-  GoffRelayClient,
+  FliptEvaluationClient,
   type ToggleOverviewEntry,
   type ToggleRegistration,
-} from '../goff-relay-client';
+} from '../flipt-evaluation-client';
 
 type OverviewState =
   | { readonly status: 'loading' }
@@ -25,7 +25,7 @@ const REGISTERED_TOGGLES: readonly ToggleRegistration[] = [
   styleUrl: './toggle-overview.css',
 })
 export class ToggleOverview {
-  private readonly goffClient = inject(GoffRelayClient);
+  private readonly fliptClient = inject(FliptEvaluationClient);
 
   readonly state = signal<OverviewState>({ status: 'loading' });
 
@@ -57,7 +57,7 @@ export class ToggleOverview {
     }
 
     const evaluations = REGISTERED_TOGGLES.map((registration) =>
-      this.goffClient.evaluateToggleAcrossEnvironments(registration)
+      this.fliptClient.evaluateToggleAcrossEnvironments(registration)
     );
 
     forkJoin(evaluations).subscribe({

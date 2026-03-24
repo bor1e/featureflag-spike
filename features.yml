@@ -1,0 +1,40 @@
+# Flipt feature flag definitions
+# Toggle naming convention: {feature}_{date}_{type}
+# Environments are controlled via segment-based rollouts using the "env" constraint
+
+version: "1.2"
+namespace: default
+
+flags:
+  - key: revenue-forecast_2026-03_release
+    name: Revenue Forecast Release Toggle
+    type: BOOLEAN_FLAG_TYPE
+    enabled: false
+    metadata:
+      ticket: JIRA-4213
+      cleanup-by: "2026-06-01"
+    rollouts:
+      - segment:
+          key: dev-environment
+          value: true
+      - segment:
+          key: staging-environment
+          value: true
+
+segments:
+  - key: dev-environment
+    name: DEV Environment
+    match_type: ALL_MATCH_TYPE
+    constraints:
+      - type: STRING_COMPARISON_TYPE
+        property: env
+        operator: eq
+        value: dev
+  - key: staging-environment
+    name: Staging Environment
+    match_type: ALL_MATCH_TYPE
+    constraints:
+      - type: STRING_COMPARISON_TYPE
+        property: env
+        operator: eq
+        value: staging

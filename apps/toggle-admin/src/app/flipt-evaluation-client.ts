@@ -36,7 +36,7 @@ export interface ToggleOverviewEntry {
 
 const ENVIRONMENTS: readonly EnvironmentName[] = ['dev', 'staging', 'production'];
 
-const GOFF_OFREP_BASE = '/goff-api/ofrep/v1';
+const FLIPT_OFREP_BASE = '/flipt-api/ofrep/v1';
 
 class FlagDate {
   private static readonly PATTERN = /(\d{4})-(\d{2})/;
@@ -109,7 +109,7 @@ class EnvironmentStateMap {
 }
 
 @Injectable({ providedIn: 'root' })
-export class GoffRelayClient {
+export class FliptEvaluationClient {
   private readonly http = inject(HttpClient);
 
   evaluateToggleAcrossEnvironments(
@@ -159,7 +159,7 @@ export class GoffRelayClient {
     env: EnvironmentName
   ): Observable<OFREPEvaluationResponse> {
     return this.http.post<OFREPEvaluationResponse>(
-      `${GOFF_OFREP_BASE}/evaluate/flags/${flagName}`,
+      `${FLIPT_OFREP_BASE}/evaluate/flags/${flagName}`,
       {
         context: {
           targetingKey: `admin-${env}`,

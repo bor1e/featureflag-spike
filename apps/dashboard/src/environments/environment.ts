@@ -1,9 +1,9 @@
 export const environment = {
   featureFlagEnv: 'production',
-  goffEndpoint: 'http://localhost:1031',
+  fliptEndpoint: 'http://localhost:8080',
 } satisfies EnvironmentConfig;
 
 interface EnvironmentConfig {
   readonly featureFlagEnv: string;
-  readonly goffEndpoint: string;
+  readonly fliptEndpoint: string;
 }

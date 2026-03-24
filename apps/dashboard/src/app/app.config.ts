@@ -13,7 +13,7 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideRouter(appRoutes),
     provideHttpClient(),
-    // [GOFF-SPECIFIC]
+    // [FLIPT-SPECIFIC]
     provideAppInitializer(initializeFeatureFlags),
   ],
 };
