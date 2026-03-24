@@ -1,0 +1,14 @@
+services:
+  flagd:
+    image: ghcr.io/open-feature/flagd:latest
+    command:
+      - start
+      - --uri
+      - file:./etc/flagd/flags.flagd.json
+      - --cors-origin
+      - http://localhost:4200
+    ports:
+      - "8013:8013"    # gRPC + connect protocol (NestJS + Angular)
+      - "8016:8016"    # OFREP / metrics
+    volumes:
+      - ./flags.flagd.json:/etc/flagd/flags.flagd.json

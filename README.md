@@ -2,7 +2,7 @@
 
 Feature-Flag-Evaluierungs-Sandbox: NX-Monorepo (Angular 19 + NestJS) mit drei Tool-Branches.
 
-**Zweck:** Hands-on-Vergleich von GOFF, Flipt und GrowthBook anhand von 6 Szenarien aus `TEST_SZENARIO.md`. Der Code dient als Referenz-Implementierung fuer die Entwicklungsteams.
+**Zweck:** Hands-on-Vergleich von GOFF, Flipt und flagd anhand von 6 Szenarien aus `TEST_SZENARIO.md`. Der Code dient als Referenz-Implementierung fuer die Entwicklungsteams.
 
 ---
 
@@ -12,7 +12,7 @@ Feature-Flag-Evaluierungs-Sandbox: NX-Monorepo (Angular 19 + NestJS) mit drei To
 main                    Scaffold — Monorepo mit allen Apps, Revenue Forecast sichtbar, KEINE Toggles
 feature/goff            GO Feature Flag + Custom UI
 feature/flipt           Flipt Pro
-feature/growthbook      GrowthBook Pro
+feature/flagd           flagd (CNCF/OpenFeature-Referenzimplementierung)
 ```
 
 Jeder Tool-Branch forkt von `main`. Teams koennen den Diff zwischen Branches vergleichen, um den Integrationsaufwand pro Tool zu sehen.
@@ -483,20 +483,36 @@ volumes:
 
 ---
 
-### 2.3 Branch `feature/growthbook` — GrowthBook Pro
+### 2.3 Branch `feature/flagd` — flagd (CNCF/OpenFeature-Referenzimplementierung)
 
-**Philosophie:** Premium-SDKs, polierte UI, lokale Evaluation.
+**Philosophie:** K8s-natives Feature-Flagging ohne Vendor. CNCF-Projekt, OpenFeature-Referenzimplementierung. Kein zusaetzlicher Dienst im Produktionsbetrieb auf OpenShift (dort uebernimmt der OpenFeature Operator die Injektion als Sidecar). Hier lokal per Docker Compose.
 
 #### Architektur
 
 ```
-GrowthBook Server (Node.js + MongoDB)
+Flag-Definitionen (flags.flagd.json)
+     │  (File-Watch — Hot-Reload bei Aenderung)
+     v
+flagd (Go-Binary, kein DB, kein State)
      │
-     ├──> JSON Config ──> Angular App (GB SDK oder OpenFeature SDK)
+     ├──> gRPC (Port 8013)  <── NestJS App (OpenFeature Node SDK + flagd-provider)
      │
-     └──> JSON Config ──> NestJS App (GB Node SDK oder OpenFeature SDK)
+     └──> OFREP (Port 8016) <── Angular App (OpenFeature Web SDK + flagd-web-provider)
 
-GrowthBook UI (built-in, Port 3100) ──> Toggle + Experiment Management
+Keine UI. Flag-Definitionen werden per JSON-Datei verwaltet.
+```
+
+**K8s-Perspektive:** Dieselbe App-Integration (OpenFeature SDK + flagd-provider) funktioniert auf OpenShift mit dem OpenFeature Operator. Der Operator injiziert flagd als Sidecar und liest Flag-Definitionen aus `FeatureFlag`-CRDs statt aus einer JSON-Datei. Der Application-Code aendert sich nicht.
+
+```
+Lokal (Docker Compose):        OpenShift (Operator):
+flags.flagd.json                FeatureFlag CRD (K8s-Ressource)
+     │                               │
+     v                               v
+flagd Container                 flagd Sidecar (auto-injected)
+     │                               │
+     v                               v
+OpenFeature SDK                 OpenFeature SDK  ← identischer Code
 ```
 
 #### Setup
@@ -505,10 +521,9 @@ GrowthBook UI (built-in, Port 3100) ──> Toggle + Experiment Management
 # OpenFeature SDKs
 npm install @openfeature/web-sdk @openfeature/server-sdk
 
-# GrowthBook (native + OpenFeature)
-npm install @growthbook/growthbook
-npm install @growthbook/growthbook-react   # Falls React-Patterns genutzt werden
-npm install @openfeature/growthbook-provider
+# flagd Provider
+npm install @openfeature/flagd-web-provider    # Angular (connect/OFREP)
+npm install @openfeature/flagd-provider         # NestJS (gRPC)
 ```
 
 **Docker Compose:**
@@ -516,37 +531,83 @@ npm install @openfeature/growthbook-provider
 ```yaml
 # docker-compose.yml
 services:
-  mongo:
-    image: mongo:7
+  flagd:
+    image: ghcr.io/open-feature/flagd:latest
+    command:
+      - start
+      - --uri
+      - file:./etc/flagd/flags.flagd.json
+      - --cors-origin
+      - http://localhost:4200    # Angular Dashboard
     ports:
-      - "27017:27017"
+      - "8013:8013"    # gRPC + connect protocol (NestJS)
+      - "8016:8016"    # OFREP (Angular)
     volumes:
-      - mongo-data:/data/db
-
-  growthbook:
-    image: growthbook/growthbook:latest
-    ports:
-      - "3100:3000"    # UI (3000 kollidiert mit NestJS)
-      - "3101:3100"    # API
-    environment:
-      - MONGODB_URI=mongodb://mongo:27017/growthbook
-    depends_on:
-      - mongo
-
-volumes:
-  mongo-data:
+      - ./flags.flagd.json:/etc/flagd/flags.flagd.json
 ```
 
-**Toggle-Setup in GrowthBook UI:**
-1. Environments anlegen: dev, staging, production
-2. Feature `revenue-forecast_2026-03_release` erstellen (Boolean)
-3. Environment-spezifische Regeln: dev=ON, staging=ON, production=OFF
-4. SDK Connection Keys pro Environment generieren
+**Flag-Definitionen** (`flags.flagd.json`):
+
+```json
+{
+  "$schema": "https://flagd.dev/schema/v0/flags.json",
+  "flags": {
+    "revenue-forecast_2026-03_release": {
+      "state": "ENABLED",
+      "variants": {
+        "on": true,
+        "off": false
+      },
+      "defaultVariant": "off",
+      "targeting": {
+        "if": [
+          { "==": [{ "var": "environment" }, "dev"] },
+          "on",
+          { "if": [
+            { "==": [{ "var": "environment" }, "staging"] },
+            "on",
+            "off"
+          ]}
+        ]
+      }
+    }
+  }
+}
+```
+
+Targeting nutzt [JsonLogic](https://jsonlogic.com/). Die `environment`-Variable wird per Evaluation Context aus der App uebergeben:
+
+```typescript
+// NestJS — Evaluation Context setzt das Environment
+const client = OpenFeature.getClient();
+const enabled = await client.getBooleanValue(
+  'revenue-forecast_2026-03_release',
+  false,
+  { environment: process.env.STAGE || 'dev' }
+);
+```
+
+**Toggle-Aenderung ohne Restart:** flagd ueberwacht die JSON-Datei per File-Watch. Aenderung an `flags.flagd.json` → flagd laedt neu → SDKs erhalten Updates via Streaming. Kein Container-Restart, kein Deployment.
+
+**Offline-Modus fuer lokale Entwicklung:**
+
+```typescript
+// NestJS — komplett ohne flagd-Container
+import { FlagdProvider } from '@openfeature/flagd-provider';
+
+OpenFeature.setProvider(new FlagdProvider({
+  resolverType: 'in-process',
+  offlineFlagSourcePath: './flags.flagd.json',   // liest direkt aus Datei
+}));
+```
 
 #### Was dieser Branch testet (aus TEST_SZENARIO)
-- Ist die Experimentation-UI fuer reines Toggling verstaendlich?
-- Bootstrap-Objekt als Cold-Start-Schutz?
-- Native SDKs vs. OpenFeature-Provider — spuerbarer DX-Unterschied?
+- flagd als OpenFeature-Referenzimplementierung — ist die DX naeher am Standard als GOFF/Flipt?
+- Hot-Reload per File-Watch — reicht das fuer M4 (Toggle ohne Restart)?
+- JsonLogic-Targeting — ist die Syntax fuer per-Environment-Regeln handhabbar?
+- Offline-/In-Process-Modus — wie verhaelt sich Cold Start und Laufzeit-Ausfall (S4/S5)?
+- K8s-Readiness — validiert diese lokale Integration den Pfad zum OpenFeature Operator auf OpenShift?
+- Keine UI (wie GOFF) — aber: ist das akzeptabel wenn flagd auf OpenShift hinter GitOps-managed CRDs steht?
 
 ---
 

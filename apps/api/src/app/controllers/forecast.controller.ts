@@ -1,5 +1,10 @@
-import { Controller, Get, Post } from '@nestjs/common';
+import { Controller, Get, Post, UseGuards } from '@nestjs/common';
+import { ForecastFeatureGuard } from '../guards/forecast-feature.guard';
 
+// OpenFeature-Standard: Guard prueft den Toggle per OpenFeature-Client.
+// Wenn Toggle OFF → 404 Not Found (Feature nicht verfuegbar).
+// Wenn Toggle ON → Endpunkt antwortet normal.
+@UseGuards(ForecastFeatureGuard)
 @Controller('forecast')
 export class ForecastController {
   @Get()

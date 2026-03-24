@@ -1,0 +1,26 @@
+{
+  "$schema": "https://flagd.dev/schema/v0/flags.json",
+  "flags": {
+    "revenue-forecast_2026-03_release": {
+      "state": "ENABLED",
+      "variants": {
+        "on": true,
+        "off": false
+      },
+      "defaultVariant": "off",
+      "targeting": {
+        "if": [
+          { "==": [{ "var": "environment" }, "dev"] },
+          "on",
+          {
+            "if": [
+              { "==": [{ "var": "environment" }, "staging"] },
+              "on",
+              "off"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}
